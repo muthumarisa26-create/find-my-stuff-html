@@ -1,0 +1,1122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>FindMyStuff — AI-Powered Lost & Found</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/tabler-icons.min.css" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+
+<style>
+/* ─── Design tokens — dark nano-glitter theme ─── */
+:root {
+  --color-background-primary:   rgba(15, 23, 42, 0.8);
+  --color-background-secondary: rgba(30, 41, 59, 0.6);
+  --color-background-tertiary:  #020617;
+  --color-text-primary:   #e2e8f0;
+  --color-text-secondary: #94a3b8;
+  --color-border-primary:   rgba(255,255,255,0.18);
+  --color-border-secondary: rgba(255,255,255,0.12);
+  --color-border-tertiary:  rgba(255,255,255,0.07);
+  --color-accent: #3b82f6;
+  --color-accent-glow: rgba(59,130,246,0.45);
+  --border-radius-sm: 6px;
+  --border-radius-md: 8px;
+  --border-radius-lg: 14px;
+  --font-sans: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+/* ─── Reset ─── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+/* ─── Body / glitter canvas ─── */
+body {
+  font-family: var(--font-sans);
+  background: linear-gradient(135deg, #020617 0%, #0f172a 60%, #0c1a3a 100%);
+  min-height: 100vh;
+  position: relative;
+  overflow-x: hidden;
+}
+
+/* nano glitter particles layer */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    radial-gradient(1px 1px at 10% 20%, rgba(139,92,246,0.55) 0%, transparent 100%),
+    radial-gradient(1px 1px at 30% 70%, rgba(59,130,246,0.5) 0%, transparent 100%),
+    radial-gradient(1px 1px at 55% 15%, rgba(34,211,238,0.5) 0%, transparent 100%),
+    radial-gradient(1px 1px at 75% 55%, rgba(167,139,250,0.45) 0%, transparent 100%),
+    radial-gradient(1px 1px at 90% 30%, rgba(59,130,246,0.5) 0%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 20% 85%, rgba(34,211,238,0.4) 0%, transparent 100%),
+    radial-gradient(1px 1px at 65% 90%, rgba(139,92,246,0.4) 0%, transparent 100%),
+    radial-gradient(1.5px 1.5px at 40% 40%, rgba(59,130,246,0.35) 0%, transparent 100%),
+    radial-gradient(1px 1px at 85% 80%, rgba(167,139,250,0.4) 0%, transparent 100%),
+    radial-gradient(1px 1px at 5%  50%, rgba(34,211,238,0.35) 0%, transparent 100%);
+  animation: shimmer 8s ease-in-out infinite alternate;
+}
+
+@keyframes shimmer {
+  0%   { opacity: 0.6; transform: translateY(0); }
+  100% { opacity: 1;   transform: translateY(-4px); }
+}
+
+/* ─── App container ─── */
+.app {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+  max-width: 1100px;
+  margin: 0 auto;
+  border-radius: var(--border-radius-lg);
+  overflow: hidden;
+  background: transparent;
+}
+
+/* ─── Page fade-in ─── */
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.page.active { animation: fadeIn 0.4s ease both; }
+
+/* ─── Topbar ─── */
+.topbar {
+  background: rgba(15, 23, 42, 0.85);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border-bottom: 1px solid rgba(255,255,255,0.08);
+  padding: 0 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 56px;
+  position: sticky;
+  top: 0;
+  z-index: 50;
+}
+
+.logo {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 600;
+  font-size: 16px;
+  background: linear-gradient(90deg, #22d3ee, #a78bfa);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.logo-icon {
+  width: 32px;
+  height: 32px;
+  background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 16px;
+  box-shadow: 0 0 12px rgba(59,130,246,0.5);
+  flex-shrink: 0;
+}
+
+/* ─── Nav tabs ─── */
+.nav-tabs { display: flex; gap: 4px; }
+
+.nav-tab {
+  padding: 6px 14px;
+  border-radius: var(--border-radius-md);
+  font-size: 13px;
+  cursor: pointer;
+  border: none;
+  background: transparent;
+  color: var(--color-text-secondary);
+  transition: all 0.2s ease;
+  font-family: var(--font-sans);
+}
+.nav-tab:hover {
+  background: rgba(255,255,255,0.07);
+  color: var(--color-text-primary);
+}
+.nav-tab.active {
+  background: rgba(59,130,246,0.18);
+  color: #93c5fd;
+  font-weight: 500;
+  border: 1px solid rgba(59,130,246,0.3);
+  box-shadow: 0 0 10px rgba(59,130,246,0.2);
+}
+
+/* ─── User pill ─── */
+.user-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+.avatar {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 11px;
+  font-weight: 600;
+  box-shadow: 0 0 8px rgba(59,130,246,0.4);
+}
+
+/* ─── Pages ─── */
+.page { display: none; padding: 1.5rem; }
+.page.active { display: block; }
+
+/* ─── Hero ─── */
+.hero {
+  background: rgba(255,255,255,0.04);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: var(--border-radius-lg);
+  padding: 2rem;
+  margin-bottom: 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  position: relative;
+  overflow: hidden;
+}
+.hero::before {
+  content: '';
+  position: absolute;
+  top: -60px; right: -60px;
+  width: 200px; height: 200px;
+  background: radial-gradient(circle, rgba(59,130,246,0.15) 0%, transparent 70%);
+  pointer-events: none;
+}
+
+.hero-text h1 {
+  font-size: 22px;
+  font-weight: 600;
+  background: linear-gradient(90deg, #22d3ee, #a78bfa);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 8px;
+}
+.hero-text p {
+  font-size: 14px;
+  color: var(--color-text-secondary);
+  line-height: 1.65;
+  max-width: 420px;
+}
+.hero-actions { display: flex; gap: 8px; margin-top: 1.25rem; flex-wrap: wrap; }
+
+/* ─── Buttons ─── */
+.btn-primary {
+  background: linear-gradient(135deg, #3b82f6, #6d28d9);
+  color: white;
+  border: none;
+  padding: 9px 18px;
+  border-radius: var(--border-radius-md);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-sans);
+  box-shadow: 0 0 12px rgba(59,130,246,0.45);
+  transition: all 0.3s ease;
+}
+.btn-primary:hover {
+  box-shadow: 0 0 22px rgba(59,130,246,0.75);
+  transform: scale(1.04);
+  filter: brightness(1.1);
+}
+.btn-primary:active { transform: scale(0.98); }
+
+.btn-secondary {
+  background: rgba(255,255,255,0.06);
+  color: var(--color-text-primary);
+  border: 1px solid rgba(255,255,255,0.12);
+  padding: 9px 18px;
+  border-radius: var(--border-radius-md);
+  font-size: 13px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-family: var(--font-sans);
+  backdrop-filter: blur(8px);
+  transition: all 0.3s ease;
+}
+.btn-secondary:hover {
+  border-color: rgba(59,130,246,0.4);
+  background: rgba(59,130,246,0.1);
+  box-shadow: 0 0 12px rgba(59,130,246,0.2);
+}
+
+/* ─── Stats grid ─── */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 1.5rem;
+}
+@media (max-width: 700px) {
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+  .two-col, .form-grid { grid-template-columns: 1fr !important; }
+  .form-group.full { grid-column: 1; }
+}
+
+.stat-card {
+  background: rgba(255,255,255,0.04);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: var(--border-radius-md);
+  padding: 1rem;
+  transition: all 0.3s ease;
+}
+.stat-card:hover {
+  transform: translateY(-4px) scale(1.01);
+  border-color: rgba(59,130,246,0.3);
+  box-shadow: 0 8px 24px rgba(0,0,0,0.3), 0 0 12px rgba(59,130,246,0.1);
+}
+.stat-label { font-size: 12px; color: var(--color-text-secondary); margin-bottom: 4px; }
+.stat-value {
+  font-size: 22px;
+  font-weight: 600;
+  background: linear-gradient(90deg, #e2e8f0, #a78bfa);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.stat-delta { font-size: 11px; color: #34d399; margin-top: 2px; }
+
+/* ─── Section header ─── */
+.section-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 1rem;
+}
+.section-title { font-size: 15px; font-weight: 500; color: var(--color-text-primary); }
+
+/* ─── Cards ─── */
+.card {
+  background: rgba(255,255,255,0.04);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: var(--border-radius-lg);
+  padding: 1.25rem;
+}
+
+/* ─── Item cards ─── */
+.items-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: 12px;
+}
+.item-card {
+  background: rgba(255,255,255,0.04);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: var(--border-radius-lg);
+  overflow: hidden;
+  cursor: pointer;
+  transition: all 0.3s ease;
+}
+.item-card:hover {
+  transform: translateY(-6px) scale(1.02);
+  border-color: rgba(59,130,246,0.4);
+  box-shadow: 0 12px 28px rgba(0,0,0,0.3), 0 0 16px rgba(59,130,246,0.15);
+}
+.item-img {
+  width: 100%;
+  height: 110px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 36px;
+  background: rgba(255,255,255,0.04);
+}
+.item-body { padding: 10px 12px 12px; }
+.item-name { font-size: 13px; font-weight: 500; color: var(--color-text-primary); margin-bottom: 4px; }
+.item-meta { font-size: 11px; color: var(--color-text-secondary); margin-bottom: 6px; }
+
+/* ─── Badges ─── */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  font-size: 10px;
+  font-weight: 500;
+  padding: 2px 8px;
+  border-radius: 4px;
+  gap: 4px;
+}
+.badge-found   { background: rgba(52,211,153,0.15); color: #34d399; border: 1px solid rgba(52,211,153,0.25); }
+.badge-lost    { background: rgba(248,113,113,0.15); color: #f87171; border: 1px solid rgba(248,113,113,0.25); }
+.badge-matched { background: rgba(34,211,238,0.15); color: #22d3ee; border: 1px solid rgba(34,211,238,0.25); }
+.badge-pending { background: rgba(251,191,36,0.15);  color: #fbbf24; border: 1px solid rgba(251,191,36,0.25); }
+
+/* ─── Match score bar ─── */
+.match-score { display: flex; align-items: center; gap: 4px; margin-top: 6px; }
+.match-bar { flex: 1; height: 4px; background: rgba(255,255,255,0.08); border-radius: 2px; overflow: hidden; }
+.match-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #3b82f6, #8b5cf6);
+  border-radius: 2px;
+}
+.match-pct { font-size: 11px; color: #93c5fd; font-weight: 500; min-width: 28px; text-align: right; }
+
+/* ─── Form ─── */
+.form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+.form-group { display: flex; flex-direction: column; gap: 6px; }
+.form-group.full { grid-column: 1 / -1; }
+.form-label { font-size: 12px; font-weight: 500; color: var(--color-text-secondary); }
+.form-input, .form-select {
+  padding: 8px 10px;
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: var(--border-radius-md);
+  font-size: 13px;
+  background: rgba(15, 23, 42, 0.7);
+  color: var(--color-text-primary);
+  width: 100%;
+  font-family: var(--font-sans);
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.form-input::placeholder { color: var(--color-text-secondary); }
+.form-input:focus, .form-select:focus {
+  outline: none;
+  border-color: #3b82f6;
+  box-shadow: 0 0 0 3px rgba(59,130,246,0.15);
+}
+.form-select option { background: #0f172a; color: var(--color-text-primary); }
+
+/* ─── Upload zone ─── */
+.upload-zone {
+  border: 1.5px dashed rgba(255,255,255,0.15);
+  border-radius: var(--border-radius-lg);
+  padding: 2rem;
+  text-align: center;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  background: rgba(255,255,255,0.03);
+}
+.upload-zone:hover {
+  border-color: #3b82f6;
+  background: rgba(59,130,246,0.06);
+  box-shadow: 0 0 16px rgba(59,130,246,0.1);
+}
+
+/* ─── AI panel ─── */
+.ai-panel {
+  background: rgba(59,130,246,0.08);
+  border: 1px solid rgba(59,130,246,0.25);
+  border-radius: var(--border-radius-lg);
+  padding: 1rem 1.25rem;
+  margin-top: 1rem;
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+}
+.ai-icon {
+  width: 32px;
+  height: 32px;
+  background: linear-gradient(135deg, #3b82f6, #6d28d9);
+  border-radius: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: white;
+  font-size: 14px;
+  flex-shrink: 0;
+  box-shadow: 0 0 10px rgba(59,130,246,0.4);
+}
+.ai-content p { font-size: 13px; color: #93c5fd; line-height: 1.6; }
+.ai-content strong { color: #e2e8f0; font-weight: 500; }
+.ai-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.ai-tag {
+  background: rgba(59,130,246,0.12);
+  border: 1px solid rgba(59,130,246,0.3);
+  color: #93c5fd;
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 4px;
+  transition: all 0.2s;
+}
+.ai-tag:hover {
+  background: rgba(59,130,246,0.22);
+  box-shadow: 0 0 8px rgba(59,130,246,0.3);
+}
+
+/* ─── Match list ─── */
+.matches-list { display: flex; flex-direction: column; gap: 8px; }
+.match-item {
+  background: rgba(255,255,255,0.04);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: var(--border-radius-lg);
+  padding: 12px 16px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  cursor: pointer;
+  transition: all 0.25s ease;
+}
+.match-item:hover {
+  border-color: rgba(59,130,246,0.4);
+  transform: translateX(4px);
+  box-shadow: 0 4px 20px rgba(0,0,0,0.25), 0 0 12px rgba(59,130,246,0.12);
+}
+.match-emoji {
+  font-size: 28px;
+  width: 44px;
+  height: 44px;
+  background: rgba(255,255,255,0.06);
+  border-radius: var(--border-radius-md);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.match-info { flex: 1; min-width: 0; }
+.match-title { font-size: 14px; font-weight: 500; color: var(--color-text-primary); }
+.match-sub { font-size: 12px; color: var(--color-text-secondary); margin-top: 2px; }
+.match-right { text-align: right; flex-shrink: 0; }
+.confidence {
+  font-size: 18px;
+  font-weight: 600;
+  background: linear-gradient(90deg, #22d3ee, #a78bfa);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+.confidence-label { font-size: 11px; color: var(--color-text-secondary); }
+
+/* ─── Activity list ─── */
+.activity-list { display: flex; flex-direction: column; gap: 0; }
+.activity-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid rgba(255,255,255,0.05);
+}
+.activity-item:last-child { border-bottom: none; }
+.activity-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-top: 5px;
+  flex-shrink: 0;
+}
+.dot-blue  { background: #3b82f6; box-shadow: 0 0 6px rgba(59,130,246,0.7); }
+.dot-green { background: #34d399; box-shadow: 0 0 6px rgba(52,211,153,0.7); }
+.dot-amber { background: #fbbf24; box-shadow: 0 0 6px rgba(251,191,36,0.7); }
+.activity-text { flex: 1; font-size: 13px; color: var(--color-text-primary); line-height: 1.5; }
+.activity-text strong { color: #e2e8f0; }
+.activity-time { font-size: 11px; color: var(--color-text-secondary); flex-shrink: 0; }
+
+/* ─── Two-col ─── */
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; }
+
+/* ─── Search bar ─── */
+.search-bar { display: flex; gap: 8px; margin-bottom: 1.5rem; flex-wrap: wrap; }
+.search-wrap { flex: 1; position: relative; min-width: 200px; }
+.search-input {
+  padding: 9px 12px 9px 36px !important;
+  width: 100%;
+}
+.search-icon {
+  position: absolute;
+  left: 10px;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--color-text-secondary);
+  font-size: 16px;
+  pointer-events: none;
+}
+.filter-chip {
+  padding: 8px 14px;
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: var(--border-radius-md);
+  font-size: 12px;
+  cursor: pointer;
+  background: rgba(255,255,255,0.04);
+  color: var(--color-text-secondary);
+  font-family: var(--font-sans);
+  transition: all 0.2s ease;
+}
+.filter-chip:hover { border-color: rgba(59,130,246,0.3); color: var(--color-text-primary); }
+.filter-chip.on {
+  background: rgba(59,130,246,0.15);
+  color: #93c5fd;
+  border-color: rgba(59,130,246,0.35);
+  box-shadow: 0 0 10px rgba(59,130,246,0.15);
+}
+
+/* ─── Report form ─── */
+.report-form {
+  background: rgba(255,255,255,0.04);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: var(--border-radius-lg);
+  padding: 1.5rem;
+}
+
+/* ─── Step indicator ─── */
+.step-indicator { display: flex; align-items: center; margin-bottom: 2rem; }
+.step { display: flex; align-items: center; gap: 8px; font-size: 12px; flex-shrink: 0; }
+.step-num {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 600;
+  flex-shrink: 0;
+}
+.step-num.done    { background: #34d399; color: #022c22; box-shadow: 0 0 8px rgba(52,211,153,0.5); }
+.step-num.current { background: linear-gradient(135deg, #3b82f6, #8b5cf6); color: white; box-shadow: 0 0 10px rgba(59,130,246,0.5); }
+.step-num.todo    { background: rgba(255,255,255,0.06); color: var(--color-text-secondary); border: 1px solid rgba(255,255,255,0.1); }
+.step-label { color: var(--color-text-secondary); white-space: nowrap; }
+.step-label.current { color: var(--color-text-primary); font-weight: 500; }
+.step-line { flex: 1; height: 1px; background: rgba(255,255,255,0.07); margin: 0 8px; }
+
+/* ─── Toast ─── */
+.toast {
+  position: fixed;
+  bottom: 24px;
+  right: 24px;
+  background: linear-gradient(135deg, #059669, #0284c7);
+  color: white;
+  padding: 12px 18px;
+  border-radius: var(--border-radius-md);
+  font-size: 13px;
+  display: none;
+  align-items: center;
+  gap: 8px;
+  z-index: 200;
+  box-shadow: 0 8px 24px rgba(0,0,0,0.35), 0 0 16px rgba(5,150,105,0.3);
+  border: 1px solid rgba(255,255,255,0.15);
+  backdrop-filter: blur(12px);
+  animation: slideUp 0.3s ease;
+}
+.toast.show { display: flex; }
+@keyframes slideUp {
+  from { opacity: 0; transform: translateY(12px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ─── AI spinner ─── */
+.ai-spinner {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: #93c5fd;
+}
+.dot-anim { display: flex; gap: 3px; }
+.dot-anim span {
+  width: 5px;
+  height: 5px;
+  background: linear-gradient(135deg, #3b82f6, #8b5cf6);
+  border-radius: 50%;
+  animation: bounce 0.8s infinite;
+}
+.dot-anim span:nth-child(2) { animation-delay: .15s; }
+.dot-anim span:nth-child(3) { animation-delay: .3s; }
+@keyframes bounce {
+  0%, 80%, 100% { transform: translateY(0); }
+  40% { transform: translateY(-6px); }
+}
+
+/* ─── Page heading ─── */
+.page-heading h2 {
+  font-size: 18px;
+  font-weight: 600;
+  background: linear-gradient(90deg, #e2e8f0, #a78bfa);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 4px;
+}
+.page-heading p { font-size: 13px; color: var(--color-text-secondary); }
+
+/* ─── View all / See all links ─── */
+.link-accent {
+  font-size: 12px;
+  color: #93c5fd;
+  cursor: pointer;
+  transition: color 0.2s;
+}
+.link-accent:hover { color: #22d3ee; }
+
+/* ─── AI info box ─── */
+.ai-info-box {
+  margin-top: 1.5rem;
+  padding: 1rem;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid rgba(255,255,255,0.07);
+  border-radius: var(--border-radius-md);
+}
+.ai-info-box strong { color: var(--color-text-primary); }
+
+/* ─── Scrollbar ─── */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.1); border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.2); }
+</style>
+</head>
+<body>
+
+<div class="app">
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="logo">
+      <div class="logo-icon"><i class="ti ti-map-search" aria-hidden="true"></i></div>
+      FindMyStuff
+    </div>
+    <div class="nav-tabs">
+      <button class="nav-tab active" onclick="showPage('dashboard')">Dashboard</button>
+      <button class="nav-tab" onclick="showPage('report')">Report Item</button>
+      <button class="nav-tab" onclick="showPage('browse')">Browse Items</button>
+      <button class="nav-tab" onclick="showPage('matches')">AI Matches</button>
+    </div>
+    <div class="user-pill">
+      <div class="avatar">AK</div>
+      <span>Arjun K.</span>
+    </div>
+  </div>
+
+  <!-- DASHBOARD -->
+  <div class="page active" id="page-dashboard">
+    <div class="hero">
+      <div class="hero-text">
+        <h1>AI-Powered Lost &amp; Found</h1>
+        <p>Upload a photo of any lost or found item and our AI matches it across thousands of reports using image recognition and smart tagging — across colleges, offices, and public spaces.</p>
+        <div class="hero-actions">
+          <button class="btn-primary" onclick="showPage('report')"><i class="ti ti-plus" aria-hidden="true"></i> Report an item</button>
+          <button class="btn-secondary" onclick="showPage('browse')"><i class="ti ti-search" aria-hidden="true"></i> Search items</button>
+        </div>
+      </div>
+      <div style="font-size:72px;opacity:.75;filter:drop-shadow(0 0 20px rgba(59,130,246,0.4))">🔍</div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-label">Total items reported</div>
+        <div class="stat-value">1,284</div>
+        <div class="stat-delta">↑ 12 this week</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Items reunited</div>
+        <div class="stat-value">847</div>
+        <div class="stat-delta">66% success rate</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Active matches (AI)</div>
+        <div class="stat-value">43</div>
+        <div class="stat-delta">↑ 8 today</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Avg. resolution time</div>
+        <div class="stat-value">2.4d</div>
+        <div class="stat-delta">↓ from 5.1d</div>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="card">
+        <div class="section-header">
+          <span class="section-title">Recent activity</span>
+          <span class="link-accent">View all</span>
+        </div>
+        <div class="activity-list">
+          <div class="activity-item">
+            <div class="activity-dot dot-green"></div>
+            <div class="activity-text"><strong>Blue backpack</strong> — matched and owner notified. Found near Library Block B.</div>
+            <div class="activity-time">2m ago</div>
+          </div>
+          <div class="activity-item">
+            <div class="activity-dot dot-blue"></div>
+            <div class="activity-text"><strong>AirPods Pro (white)</strong> — reported lost in Cafeteria, 3rd floor. AI scanning.</div>
+            <div class="activity-time">18m ago</div>
+          </div>
+          <div class="activity-item">
+            <div class="activity-dot dot-amber"></div>
+            <div class="activity-text"><strong>Black wallet</strong> — 2 potential matches found (86%, 71% confidence). Awaiting confirmation.</div>
+            <div class="activity-time">1h ago</div>
+          </div>
+          <div class="activity-item">
+            <div class="activity-dot dot-green"></div>
+            <div class="activity-text"><strong>Student ID card</strong> — returned to owner at Security Desk, Main Gate.</div>
+            <div class="activity-time">3h ago</div>
+          </div>
+          <div class="activity-item">
+            <div class="activity-dot dot-blue"></div>
+            <div class="activity-text"><strong>Red umbrella</strong> — reported found at Parking Lot C. Awaiting claims.</div>
+            <div class="activity-time">5h ago</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-header">
+          <span class="section-title">Recently found items</span>
+          <span class="link-accent">See all</span>
+        </div>
+        <div class="items-grid" style="grid-template-columns:repeat(2,1fr)">
+          <div class="item-card">
+            <div class="item-img" style="background:rgba(59,130,246,0.08)">🎒</div>
+            <div class="item-body">
+              <div class="item-name">Blue backpack</div>
+              <div class="item-meta">Library Block B</div>
+              <span class="badge badge-matched"><i class="ti ti-check" style="font-size:10px"></i> Matched</span>
+            </div>
+          </div>
+          <div class="item-card">
+            <div class="item-img" style="background:rgba(251,191,36,0.08)">👛</div>
+            <div class="item-body">
+              <div class="item-name">Brown wallet</div>
+              <div class="item-meta">Cafeteria, 2nd fl.</div>
+              <span class="badge badge-pending">Pending</span>
+            </div>
+          </div>
+          <div class="item-card">
+            <div class="item-img" style="background:rgba(167,139,250,0.08)">🎧</div>
+            <div class="item-body">
+              <div class="item-name">Headphones</div>
+              <div class="item-meta">Computer Lab</div>
+              <span class="badge badge-found">Found</span>
+            </div>
+          </div>
+          <div class="item-card">
+            <div class="item-img" style="background:rgba(34,211,238,0.08)">🔑</div>
+            <div class="item-body">
+              <div class="item-name">Key ring</div>
+              <div class="item-meta">Main Entrance</div>
+              <span class="badge badge-found">Found</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- REPORT ITEM -->
+  <div class="page" id="page-report">
+    <div style="max-width:680px">
+      <div class="page-heading" style="margin-bottom:1.5rem">
+        <h2>Report an item</h2>
+        <p>Fill in the details and upload a photo. Our AI will tag the item and scan for matches automatically.</p>
+      </div>
+      <div class="report-form">
+        <div class="step-indicator">
+          <div class="step"><div class="step-num current">1</div><span class="step-label current">Details</span></div>
+          <div class="step-line"></div>
+          <div class="step"><div class="step-num todo">2</div><span class="step-label">Photo</span></div>
+          <div class="step-line"></div>
+          <div class="step"><div class="step-num todo">3</div><span class="step-label">AI scan</span></div>
+          <div class="step-line"></div>
+          <div class="step"><div class="step-num todo">4</div><span class="step-label">Submit</span></div>
+        </div>
+
+        <div class="form-grid" id="step1">
+          <div class="form-group">
+            <label class="form-label">Item type</label>
+            <select class="form-select" id="item-type">
+              <option value="">Select category…</option>
+              <option>Electronics</option>
+              <option>Bag / Backpack</option>
+              <option>Wallet / Purse</option>
+              <option>Keys</option>
+              <option>Clothing</option>
+              <option>ID / Cards</option>
+              <option>Other</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Report type</label>
+            <select class="form-select" id="report-type">
+              <option>I lost this item</option>
+              <option>I found this item</option>
+            </select>
+          </div>
+          <div class="form-group full">
+            <label class="form-label">Item description</label>
+            <input class="form-input" type="text" id="item-desc" placeholder="e.g. Black leather wallet with silver zipper" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Location</label>
+            <input class="form-input" type="text" id="item-location" placeholder="e.g. Library, 3rd floor" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Date &amp; time</label>
+            <input class="form-input" type="datetime-local" id="item-date" />
+          </div>
+          <div class="form-group full">
+            <label class="form-label">Upload photo (optional but recommended)</label>
+            <div class="upload-zone" onclick="simulateUpload()">
+              <div id="upload-content">
+                <i class="ti ti-upload" style="font-size:24px;color:var(--color-text-secondary);display:block;margin-bottom:8px" aria-hidden="true"></i>
+                <div style="font-size:13px;color:var(--color-text-secondary)">Click to upload or drag &amp; drop</div>
+                <div style="font-size:11px;color:var(--color-text-secondary);margin-top:4px">JPG, PNG up to 10MB</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div id="ai-result" style="display:none">
+          <div class="ai-panel">
+            <div class="ai-icon"><i class="ti ti-cpu" aria-hidden="true"></i></div>
+            <div class="ai-content">
+              <strong>AI analysis complete</strong>
+              <p>Detected: <strong>Black leather bi-fold wallet</strong> — brand markings visible, possible card slots (5–6), zipper closure on coin pocket.</p>
+              <div class="ai-tags">
+                <span class="ai-tag">wallet</span>
+                <span class="ai-tag">black</span>
+                <span class="ai-tag">leather</span>
+                <span class="ai-tag">bi-fold</span>
+                <span class="ai-tag">zipper</span>
+                <span class="ai-tag">cards</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="display:flex;justify-content:flex-end;gap:8px;margin-top:1.5rem">
+          <button class="btn-secondary" onclick="showPage('dashboard')">Cancel</button>
+          <button class="btn-primary" onclick="submitReport()"><i class="ti ti-sparkles" aria-hidden="true"></i> Analyse &amp; submit</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BROWSE -->
+  <div class="page" id="page-browse">
+    <div class="page-heading" style="margin-bottom:1rem">
+      <h2>Browse all items</h2>
+      <p>Search lost and found items by keyword, category, or location.</p>
+    </div>
+    <div class="search-bar">
+      <div class="search-wrap">
+        <i class="ti ti-search search-icon" aria-hidden="true"></i>
+        <input class="search-input form-input" type="text" placeholder="Search by item name, color, location…" oninput="filterItems(this.value)" />
+      </div>
+      <button class="filter-chip on" onclick="toggleFilter(this,'all')">All</button>
+      <button class="filter-chip" onclick="toggleFilter(this,'lost')">Lost</button>
+      <button class="filter-chip" onclick="toggleFilter(this,'found')">Found</button>
+    </div>
+    <div class="items-grid" id="browse-grid"></div>
+  </div>
+
+  <!-- AI MATCHES -->
+  <div class="page" id="page-matches">
+    <div class="page-heading" style="margin-bottom:1.5rem">
+      <h2>AI match results</h2>
+      <p>Our image recognition model compares visual features, colour, shape, and text to surface high-confidence matches.</p>
+    </div>
+
+    <div class="two-col" style="margin-bottom:1.5rem">
+      <div class="card" style="border:1px solid rgba(59,130,246,0.35);box-shadow:0 0 16px rgba(59,130,246,0.1)">
+        <div style="font-size:11px;font-weight:600;color:#93c5fd;margin-bottom:8px;text-transform:uppercase;letter-spacing:.6px">Your lost item</div>
+        <div style="display:flex;align-items:center;gap:12px">
+          <div style="font-size:36px;width:56px;height:56px;background:rgba(255,255,255,0.06);border-radius:var(--border-radius-md);display:flex;align-items:center;justify-content:center;flex-shrink:0">👛</div>
+          <div>
+            <div style="font-size:14px;font-weight:500;color:var(--color-text-primary)">Black leather wallet</div>
+            <div style="font-size:12px;color:var(--color-text-secondary)">Lost · Library, 3rd floor · 2 Jun 2025</div>
+            <div style="margin-top:6px"><span class="badge badge-lost">Lost</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="card">
+        <div style="font-size:11px;font-weight:600;color:var(--color-text-secondary);margin-bottom:8px;text-transform:uppercase;letter-spacing:.6px">Match summary</div>
+        <div style="display:flex;align-items:baseline;gap:8px;margin-bottom:4px">
+          <span style="font-size:28px;font-weight:600;background:linear-gradient(90deg,#22d3ee,#a78bfa);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">3</span>
+          <span style="font-size:13px;color:var(--color-text-secondary)">potential matches found</span>
+        </div>
+        <div style="font-size:12px;color:var(--color-text-secondary)">AI scanned 1,284 items · Updated 2 min ago</div>
+        <div style="margin-top:12px">
+          <div class="ai-spinner"><i class="ti ti-cpu" style="font-size:14px" aria-hidden="true"></i> AI matching active <div class="dot-anim"><span></span><span></span><span></span></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="section-title" style="margin-bottom:1rem">Ranked matches</div>
+    <div class="matches-list">
+      <div class="match-item" onclick="claimMatch(this)">
+        <div class="match-emoji">👛</div>
+        <div class="match-info">
+          <div class="match-title">Black bi-fold wallet — cafeteria, 2nd floor</div>
+          <div class="match-sub">Found by staff · 3 Jun 2025 · Matches: colour, material, shape, zipper</div>
+          <div class="match-score">
+            <div class="match-bar"><div class="match-fill" style="width:91%"></div></div>
+            <span class="match-pct">91%</span>
+          </div>
+        </div>
+        <div class="match-right">
+          <div class="confidence">91%</div>
+          <div class="confidence-label">confidence</div>
+          <button class="btn-primary" style="margin-top:8px;padding:6px 14px;font-size:12px">Claim</button>
+        </div>
+      </div>
+
+      <div class="match-item">
+        <div class="match-emoji">👛</div>
+        <div class="match-info">
+          <div class="match-title">Dark wallet — security desk, main gate</div>
+          <div class="match-sub">Found 1 Jun 2025 · Matches: colour, approximate size</div>
+          <div class="match-score">
+            <div class="match-bar"><div class="match-fill" style="width:74%"></div></div>
+            <span class="match-pct">74%</span>
+          </div>
+        </div>
+        <div class="match-right">
+          <div class="confidence">74%</div>
+          <div class="confidence-label">confidence</div>
+          <button class="btn-secondary" style="margin-top:8px;padding:6px 14px;font-size:12px">View</button>
+        </div>
+      </div>
+
+      <div class="match-item">
+        <div class="match-emoji">👝</div>
+        <div class="match-info">
+          <div class="match-title">Small black pouch — parking lot C</div>
+          <div class="match-sub">Found 4 Jun 2025 · Matches: colour only</div>
+          <div class="match-score">
+            <div class="match-bar"><div class="match-fill" style="width:48%"></div></div>
+            <span class="match-pct">48%</span>
+          </div>
+        </div>
+        <div class="match-right">
+          <div class="confidence" style="color:#64748b">48%</div>
+          <div class="confidence-label">confidence</div>
+          <button class="btn-secondary" style="margin-top:8px;padding:6px 14px;font-size:12px">View</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="ai-info-box">
+      <div style="font-size:12px;color:var(--color-text-secondary);line-height:1.65">
+        <strong>How AI matching works:</strong> FindMyStuff uses a fine-tuned vision model to extract visual embeddings from uploaded photos. These are compared using cosine similarity against all items in the database. Text descriptions are also embedded using a semantic model and merged with visual scores. Results above 70% are considered high-confidence.
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"><i class="ti ti-check" aria-hidden="true"></i> <span id="toast-msg">Done!</span></div>
+
+<script>
+const pages = ['dashboard','report','browse','matches'];
+
+function showPage(id) {
+  pages.forEach(p => {
+    document.getElementById('page-' + p).classList.remove('active');
+  });
+  document.querySelectorAll('.nav-tab').forEach((t, i) => {
+    if (['dashboard','report','browse','matches'][i] === id) t.classList.add('active');
+    else t.classList.remove('active');
+  });
+  document.getElementById('page-' + id).classList.add('active');
+  if (id === 'browse') renderBrowse('');
+}
+
+const items = [
+  {e:'🎒', n:'Blue backpack',     l:'Library Block B',    t:'found', badge:'badge-found',   label:'Found'},
+  {e:'👛', n:'Black wallet',      l:'Cafeteria, 2nd fl.', t:'lost',  badge:'badge-lost',    label:'Lost'},
+  {e:'🎧', n:'Sony headphones',   l:'Computer Lab',       t:'found', badge:'badge-found',   label:'Found'},
+  {e:'🔑', n:'Key ring (3 keys)', l:'Main Entrance',      t:'found', badge:'badge-found',   label:'Found'},
+  {e:'📱', n:'iPhone (cracked)',  l:'Sports Ground',      t:'lost',  badge:'badge-lost',    label:'Lost'},
+  {e:'🧳', n:'Small red suitcase',l:'Auditorium',         t:'found', badge:'badge-found',   label:'Found'},
+  {e:'👓', n:'Glasses — wire frame',l:'Seminar Hall 2',   t:'lost',  badge:'badge-lost',    label:'Lost'},
+  {e:'🎓', n:'Student ID card',   l:'Main Gate',          t:'found', badge:'badge-matched', label:'Matched'},
+  {e:'🌂', n:'Red umbrella',      l:'Parking Lot C',      t:'found', badge:'badge-found',   label:'Found'},
+  {e:'💻', n:'Laptop bag',        l:'Admin Block',        t:'lost',  badge:'badge-lost',    label:'Lost'},
+  {e:'🎽', n:'Sports jersey #14', l:'Gym Locker',         t:'found', badge:'badge-found',   label:'Found'},
+  {e:'📚', n:'Notebook bundle',   l:'Classroom 301',      t:'found', badge:'badge-pending', label:'Pending'},
+];
+
+let activeFilter = 'all';
+
+function renderBrowse(q) {
+  const g = document.getElementById('browse-grid');
+  const filtered = items.filter(i => {
+    const matchQ = !q || i.n.toLowerCase().includes(q.toLowerCase()) || i.l.toLowerCase().includes(q.toLowerCase());
+    const matchF = activeFilter === 'all' || i.t === activeFilter;
+    return matchQ && matchF;
+  });
+  if (filtered.length === 0) {
+    g.innerHTML = '<div style="grid-column:1/-1;text-align:center;padding:2rem;color:var(--color-text-secondary);font-size:13px">No items match your search.</div>';
+    return;
+  }
+  g.innerHTML = filtered.map(i => `
+    <div class="item-card">
+      <div class="item-img" style="background:rgba(255,255,255,0.04)">${i.e}</div>
+      <div class="item-body">
+        <div class="item-name">${i.n}</div>
+        <div class="item-meta">${i.l}</div>
+        <span class="badge ${i.badge}">${i.label}</span>
+      </div>
+    </div>`).join('');
+}
+
+function filterItems(v) { renderBrowse(v); }
+
+function toggleFilter(el, f) {
+  activeFilter = f;
+  document.querySelectorAll('.filter-chip').forEach(c => c.classList.remove('on'));
+  el.classList.add('on');
+  renderBrowse(document.querySelector('.search-input')?.value || '');
+}
+
+let uploading = false;
+function simulateUpload() {
+  if (uploading) return;
+  uploading = true;
+  const uc = document.getElementById('upload-content');
+  uc.innerHTML = `<div class="ai-spinner" style="justify-content:center"><i class="ti ti-cpu" style="font-size:20px" aria-hidden="true"></i> Analysing image… <div class="dot-anim"><span></span><span></span><span></span></div></div>`;
+  setTimeout(() => {
+    uc.innerHTML = `<div style="font-size:28px">👛</div><div style="font-size:13px;color:var(--color-text-primary);margin-top:4px;font-weight:500">wallet_photo.jpg</div><div style="font-size:11px;color:var(--color-text-secondary)">Uploaded successfully</div>`;
+    document.getElementById('ai-result').style.display = 'block';
+    uploading = false;
+  }, 2000);
+}
+
+function submitReport() {
+  showToast('Item reported! AI is scanning for matches…');
+  setTimeout(() => showPage('matches'), 1200);
+}
+
+function claimMatch(el) {
+  showToast('Claim submitted! Staff will verify and contact you.');
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  document.getElementById('toast-msg').textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 3200);
+}
+</script>
+</body>
+</html>
